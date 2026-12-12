@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="assets/css/codebook.css">
+<script src="data/docs.js"></script>
+<script src="data/specs.js"></script>
+<script src="assets/js/app.js"></script>
+<title>The Buildstruct · Search the bye laws</title>
+</head>
+<body>
+<main class="wrap" style="padding-bottom:96px">
+  <div class="page-head">
+    <div class="crumbs"><a href="index.html">Home</a> / Search</div>
+    <h1 class="h1">Search<span class="dot">.</span></h1>
+    <p class="lead">Every page of every CDA document with text, including the scanned ones read by OCR.</p>
+  </div>
+  <form class="field" id="f" role="search">
+    <label for="q">Words to find</label>
+    <div class="search-row"><input class="input" id="q" name="q" placeholder="basement driveway, mumty, car porch, FAR 1:5…" autocomplete="off"><button class="btn btn-dark" type="submit">Search</button></div>
+  </form>
+  <div class="chips" id="cats" style="margin-top:16px"></div>
+  <label style="display:flex;gap:8px;align-items:center;margin-top:14px;font-size:14px;color:var(--muted)"><input type="checkbox" id="admin"> Include CDA staff service regulations</label>
+  <p class="src" id="status" style="margin-top:20px"></p>
+  <div class="results" id="res"></div>
+</main>
+<script>
+(function () {
+  const { D, C, esc, qs, cat, loadText, terms, highlight, snippet, norm } = CB;
+  const q = document.getElementById('q'), res = document.getElementById('res'), status = document.getElementById('status'), admin = document.getElementById('admin');
+  let only = qs('c') || '';
+  q.value = qs('q') || '';
+  const chips = document.getElementById('cats');
+  function drawChips() {
+    chips.innerHTML = `<button class="chip" aria-pressed="${!only}" data-c="">All</button>` + C.filter((c) => c.id !== 'admin').map((c) => `<button class="chip" aria-pressed="${only === c.id}" data-c="${c.id}">${esc(c.title)}</button>`).join('');
+    chips.querySelectorAll('.chip').forEach((b) => b.onclick = () => { only = b.dataset.c; drawChips(); run(); });
+  }
+  drawChips();
+  const searchable = () => D.filter((d) => d.hasText && (admin.checked || !d.cats.includes('admin')) && (!only || d.cats.includes(only)));
+  let seq = 0;
+  async function run() {
+    const ts = terms(q.value), my = ++seq;
+    const u = new URL(location); q.value ? u.searchParams.set('q', q.value) : u.searchParams.delete('q'); only ? u.searchParams.set('c', only) : u.searchParams.delete('c'); history.replaceState(null, '', u);
+    if (!ts.length) { res.innerHTML = ''; status.textContent = ''; return; }
+    status.textContent = 'Searching…';
+    const docs = searchable();
+    const all = await Promise.all(docs.map((d) => loadText(d.id).then((p) => [d, p]).catch(() => [d, []])));
+    if (my !== seq) return;
+    const hits = [];
+    for (const [d, pages] of all) {
+      pages.forEach((p, i) => {
+        const low = norm(p);
+        if (!ts.every((t) => low.includes(t))) return;
+        let score = 0; ts.forEach((t) => { score += low.split(t).length - 1; });
+        if (d.cats.includes('admin')) score *= 0.5;
+        hits.push({ d, page: i + 1, text: p, score });
+      });
+    }
+    hits.sort((a, b) => b.score - a.score);
+    const docsHit = new Set(hits.map((h) => h.d.id)).size;
+    status.textContent = hits.length ? `${hits.length} page${hits.length === 1 ? '' : 's'} in ${docsHit} document${docsHit === 1 ? '' : 's'}${hits.length > 80 ? ', showing the best 80' : ''}` : '';
+    res.innerHTML = hits.length ? hits.slice(0, 80).map((h) => `<a class="result" href="doc.html?d=${h.d.id}&p=${h.page}&q=${encodeURIComponent(q.value)}">
+        <div class="src">${esc(cat(h.d.cats[0]).title)} · PDF p. ${h.page}${h.d.source === 'ocr' ? ' · OCR' : ''}</div>
+        <div class="t" style="margin-top:6px">${esc(h.d.short)}</div>
+        <div class="s">${highlight(snippet(h.text, ts), ts)}</div></a>`).join('')
+      : `<p class="empty">Nothing found for “${esc(q.value)}”. Try fewer words, or a different spelling (for example “set back” and “setback”).</p>`;
+  }
+  document.getElementById('f').addEventListener('submit', (e) => { e.preventDefault(); run(); });
+  admin.addEventListener('change', run);
+  if (q.value) run();
+})();
+</script>
+</body>
+</html>

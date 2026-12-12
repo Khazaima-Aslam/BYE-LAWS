@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="assets/css/codebook.css">
+<script src="data/docs.js"></script>
+<script src="data/specs.js"></script>
+<script src="assets/js/app.js"></script>
+<title>The Buildstruct · Bye law</title>
+</head>
+<body>
+<main>
+  <div class="wrap page-head" id="head"></div>
+  <div class="wrap doc-layout">
+    <nav class="doc-side" id="side" aria-label="On this page"></nav>
+    <div class="doc-main" id="main"></div>
+  </div>
+</main>
+<script>
+(function () {
+  const { esc, qs, doc, cat, S, specBlock, houseTable, loadText, terms, highlight, norm, pdfAt } = CB;
+  const d = doc(qs('d'));
+  const head = document.getElementById('head'), main = document.getElementById('main'), side = document.getElementById('side');
+  if (!d) { head.innerHTML = `<h1 class="h1">Not found<span class="dot">.</span></h1><p class="lead">That document is not in the Codebook. <a class="arrow-link" href="library.html">See all documents <span>→</span></a></p>`; return; }
+  document.title = 'The Buildstruct · ' + d.short;
+  const c0 = cat(d.cats[0]);
+  const parts = d.title.split(/,\s|\s\(/);
+  head.innerHTML = `<div class="crumbs"><a href="index.html">Home</a> / <a href="category.html?c=${c0.id}">${c0.n} ${esc(c0.title)}</a> / ${esc(d.short)}</div>
+    <h1 class="h1" style="font-size:clamp(2.2rem,5vw,4.2rem)">${esc(d.short)}<span class="dot">.</span></h1>
+    <p class="lead">${esc(d.summary)}</p>
+    <p class="muted" style="font-size:14px;max-width:46rem;margin:12px 0 0">${esc(d.title)}</p>
+    <div class="meta-row">
+      <a class="btn btn-accent" href="${pdfAt(d)}" target="_blank" rel="noopener">Open the CDA PDF</a>
+      ${d.hasText ? '<a class="btn btn-line" href="#text">Read the text</a>' : ''}
+      <span class="src">${d.year || 'Undated'} · ${d.pages.toLocaleString('en-PK')} pages · ${d.source === 'ocr' ? 'scanned, text by OCR' : d.source === 'text' ? 'text from PDF' : 'PDF only'}</span>
+      <span class="src">${d.cats.map((x) => `<a href="category.html?c=${x}">${esc(cat(x).title)}</a>`).join(' · ')}</span>
+    </div>`;
+
+  let html = '', nav = [];
+  if (d.id === 'bcr-2020-amended-2023') { html += houseTable('sector') + houseTable('scheme'); nav.push(['houses-sector', 'Houses in sectors'], ['houses-scheme', 'Houses in schemes']); }
+  S.filter((s) => s.doc === d.id).forEach((s) => { html += specBlock(s); nav.push([s.id, s.title.replace(/\s*\(.*\)$/, '')]); });
+  if (d.hasText) {
+    nav.push(['text', 'Full text']);
+    html += `<div class="card" id="text">
+      <div class="head" style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px"><h2 class="h3">Full text</h2><span class="src" id="count"></span></div>
+      <div class="reader-bar">
+        <label class="sr" for="find">Find in this document</label>
+        <input class="input" id="find" placeholder="Find in this document" value="${esc(qs('q') || '')}">
+        <div class="page-nav">
+          <button class="btn btn-line btn-sm" id="prev" aria-label="Previous page">←</button>
+          <label class="sr" for="pg">Page</label><input id="pg" inputmode="numeric" value="1">
+          <span class="src" id="of"></span>
+          <button class="btn btn-line btn-sm" id="next" aria-label="Next page">→</button>
+        </div>
+        <a class="btn btn-line btn-sm" id="pdfpage" target="_blank" rel="noopener">PDF page</a>
+      </div>
+      <div class="chips" id="hits" style="margin-bottom:14px"></div>
+      <div class="page-text" id="pt">Loading…</div>
+      ${d.source === 'ocr' ? '<p class="ocr-note">This document is a scan. Its text was read by OCR, so a figure may be misread. Check numbers against the PDF page.</p>' : ''}
+    </div>`;
+  } else {
+    html += `<div class="card"><h2 class="h3">PDF only</h2><p class="muted">${esc(d.summary)}</p><a class="arrow-link" href="${pdfAt(d)}" target="_blank" rel="noopener">Open on cda.gov.pk <span>→</span></a></div>`;
+  }
+  main.innerHTML = html;
+  side.innerHTML = '<span class="kicker" style="margin:0 0 10px 12px">On this page</span>' + nav.map(([id, l]) => `<a href="#${id}">${esc(l)}</a>`).join('');
+  if (!d.hasText) return;
+
+  const pt = document.getElementById('pt'), pg = document.getElementById('pg'), find = document.getElementById('find');
+  let pages = [], cur = 1, ts = [];
+  function show(n) {
+    cur = Math.min(Math.max(1, n), pages.length); pg.value = cur;
+    pt.innerHTML = pages[cur - 1] ? highlight(pages[cur - 1], ts) : '<span class="muted">This page has no text (a blank or picture page). Open the PDF page.</span>';
+    document.getElementById('pdfpage').href = pdfAt(d, cur);
+    const u = new URL(location); u.searchParams.set('p', cur); if (ts.length) u.searchParams.set('q', find.value); else u.searchParams.delete('q');
+    history.replaceState(null, '', u);
+    document.querySelectorAll('#hits .chip').forEach((b) => b.classList.toggle('on', +b.dataset.p === cur));
+  }
+  function runFind() {
+    ts = terms(find.value);
+    const hits = ts.length ? pages.map((p, i) => [i + 1, ts.every((t) => norm(p).includes(t))]).filter((x) => x[1]).map((x) => x[0]) : [];
+    document.getElementById('count').textContent = ts.length ? `${hits.length} page${hits.length === 1 ? '' : 's'} match` : '';
+    document.getElementById('hits').innerHTML = hits.slice(0, 60).map((p) => `<button class="chip" data-p="${p}">p. ${p}</button>`).join('') + (hits.length > 60 ? `<span class="src" style="align-self:center">+${hits.length - 60} more</span>` : '');
+    document.querySelectorAll('#hits .chip').forEach((b) => b.addEventListener('click', () => show(+b.dataset.p)));
+    return hits;
+  }
+  loadText(d.id).then((p) => {
+    pages = p; document.getElementById('of').textContent = 'of ' + pages.length;
+    const hits = runFind();
+    const want = parseInt(qs('p'), 10);
+    show(want || hits[0] || 1);
+    if (want || qs('q')) document.getElementById('text').scrollIntoView();
+  }).catch(() => { pt.textContent = 'The text could not be loaded. Open the PDF instead.'; });
+  document.getElementById('prev').onclick = () => show(cur - 1);
+  document.getElementById('next').onclick = () => show(cur + 1);
+  pg.addEventListener('change', () => show(parseInt(pg.value, 10) || 1));
+  let t; find.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { const h = runFind(); show(h[0] || cur); }, 200); });
+})();
+</script>
+</body>
+</html>

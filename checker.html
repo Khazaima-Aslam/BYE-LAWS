@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="assets/css/codebook.css">
+<script src="data/docs.js"></script>
+<script src="data/specs.js"></script>
+<script src="assets/js/app.js"></script>
+<title>The Buildstruct · Plot checker</title>
+</head>
+<body>
+<main class="wrap" style="padding-bottom:96px">
+  <div class="page-head">
+    <div class="crumbs"><a href="index.html">Home</a> / Plot checker</div>
+    <h1 class="h1">Enter the plot.<br><em>Get the envelope</em><span class="dot">.</span></h1>
+    <p class="lead">Pick what you are building, type the plot, and read off what CDA allows, with the clause behind each figure.</p>
+  </div>
+  <div class="chips" id="modes" role="tablist" aria-label="Building type" style="margin-bottom:24px"></div>
+  <div class="checker">
+    <form class="card" id="form" onsubmit="return false"></form>
+    <div class="card" id="out" aria-live="polite"></div>
+  </div>
+  <p class="src" style="margin-top:20px">Indicative only. It reads the CDA tables literally and assumes a rectangular plot. Corner plots, special conditions and later notifications can change the answer. Check the PDF page linked under each result.</p>
+</main>
+<script>
+(function () {
+  const { esc, qs, fmt, srcLink } = CB;
+  const H = CODEBOOK_HOUSES;
+  const MODES = [
+    { id: 'house-sector', label: 'House in a CDA sector' },
+    { id: 'house-scheme', label: 'House in a private society' },
+    { id: 'apartments', label: 'Apartments, approved site' },
+    { id: 'medium-rise', label: 'Medium rise, Zones II IV V' },
+    { id: 'commercial', label: 'Commercial on a major road' },
+    { id: 'hall', label: 'Marriage hall or marquee' }
+  ];
+  let mode = MODES.find((m) => m.id === qs('mode')) ? qs('mode') : 'house-sector';
+  const form = document.getElementById('form'), out = document.getElementById('out');
+  const field = (id, label, val, extra = '') => `<div class="field" style="margin-bottom:16px"><label for="${id}">${label}</label><input class="input" id="${id}" inputmode="decimal" value="${val}" ${extra}></div>`;
+  const tile = (k, v, cls = '') => `<div><div class="k">${k}</div><div class="fig ${cls}">${v}</div></div>`;
+  const num = (id) => parseFloat(document.getElementById(id).value.replace(/,/g, '')) || 0;
+
+  function drawModes() {
+    document.getElementById('modes').innerHTML = MODES.map((m) => `<button class="chip" role="tab" aria-selected="${m.id === mode}" aria-pressed="${m.id === mode}" data-m="${m.id}">${esc(m.label)}</button>`).join('');
+    document.querySelectorAll('#modes .chip').forEach((b) => b.onclick = () => { mode = b.dataset.m; const u = new URL(location); u.searchParams.set('mode', mode); history.replaceState(null, '', u); drawModes(); drawForm(); });
+  }
+
+  function drawForm() {
+    let f = '<h2 class="h3" style="margin-bottom:18px">The plot</h2>';
+    if (mode.startsWith('house')) f += field('area', 'Plot area (sq yd)', 500) + field('front', 'Frontage (ft)', 50) + '<p class="src">Irregular plot: use the average of front and rear widths.</p>';
+    if (mode === 'apartments' || mode === 'medium-rise') f += field('kanal', 'Site area (kanal)', mode === 'apartments' ? 6 : 40) + field('kft', '1 kanal = (sq ft)', 4500) + '<p class="src">CDA sector plots treat 1 kanal as 4,500 sq ft (50×90 ft). Change it if your land record uses another figure.</p>' + (mode === 'apartments' ? field('units', 'Apartments planned', 120) : '');
+    if (mode === 'commercial') f += field('area', 'Plot area (sq yd)', 800);
+    if (mode === 'hall') f += field('area', 'Plot area (sq yd)', 2400) + field('front', 'Frontage (ft)', 120) + field('road', 'Access road width (ft)', 60);
+    form.innerHTML = f;
+    form.querySelectorAll('input').forEach((i) => i.addEventListener('input', calc));
+    calc();
+  }
+
+  function pickHouse(rows, area, front) {
+    const byFront = rows.filter((r) => front >= r.front[0] && front <= r.front[1]);
+    const both = byFront.filter((r) => area >= r.size[0] && area <= r.size[1]);
+    if (both.length) return { r: both[0], ok: true };
+    if (byFront.length) return { r: byFront[0], ok: false, why: 'size' };
+    const bySize = rows.filter((r) => area >= r.size[0] && area <= r.size[1]);
+    return bySize.length ? { r: bySize[0], ok: false, why: 'front' } : null;
+  }
+
+  function plan(front, depth, sb) {
+    const W = 300, Hh = 340, sc = Math.min(W / front, Hh / depth) * 0.9;
+    const pw = front * sc, pd = depth * sc, x0 = (W - pw) / 2 + 30, y0 = 20;
+    const bx = x0 + sb[1] * sc, by = y0 + sb[3] * sc, bw = Math.max(0, pw - (sb[1] + sb[2]) * sc), bd = Math.max(0, pd - (sb[0] + sb[3]) * sc);
+    const t = (x, y, s, a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" font-family="Geist Mono,monospace" font-size="10.5" fill="#6E6E73">${s}</text>`;
+    return `<svg viewBox="0 0 360 ${pd + 70}" role="img" aria-label="Plot plan with setbacks and buildable block">
+      <rect x="${x0}" y="${y0}" width="${pw}" height="${pd}" fill="#F5F5F7" stroke="#111" stroke-dasharray="4 4"/>
+      <rect x="${bx}" y="${by}" width="${bw}" height="${bd}" fill="#fff" stroke="#111" stroke-width="1.4"/>
+      <rect x="${bx + bw - 14}" y="${by + 6}" width="8" height="8" fill="#FF4F00"/>
+      ${t(x0 + pw / 2, y0 + pd + 16, 'ROAD · FRONT ' + sb[0] + ' FT')}
+      ${t(x0 + pw / 2, y0 - 6, 'REAR ' + sb[3] + ' FT')}
+      ${t(bx + bw / 2, by + bd / 2, 'BUILDABLE BLOCK')}
+      ${t(bx + bw / 2, by + bd / 2 + 14, Math.round(bw / sc) + ' × ' + Math.round(bd / sc) + ' FT')}
+      ${t(x0 + pw / 2, y0 + pd + 34, 'PLOT ' + Math.round(front) + ' × ' + Math.round(depth) + ' FT')}
+    </svg>`;
+  }
+
+  function calc() {
+    let o = '';
+    if (mode.startsWith('house')) {
+      const key = mode === 'house-sector' ? 'sector' : 'scheme', T = H[key];
+      const area = num('area'), front = num('front');
+      const p = area && front ? pickHouse(T.rows, area, front) : null;
+      if (!p) { out.innerHTML = '<p class="muted">Type a plot area and frontage that fall inside the table: 20 ft frontage and up.</p>'; return; }
+      const r = p.r, sb = r.sb, depth = area * 9 / front;
+      const bw = Math.max(0, front - sb[1] - sb[2]), bd = Math.max(0, depth - sb[0] - sb[3]), gf = bw * bd;
+      const mumty = /1\/3/.test(r.mumty) ? gf / 3 : /1\/4/.test(r.mumty) ? gf / 4 : parseFloat(r.mumty) || null;
+      o += `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><h2 class="h3">${esc(r.type)}</h2><span class="src">${srcLink(T.doc, T.page, 'Schedule ' + (key === 'sector' ? 'I' : '5'))}</span></div>`;
+      if (!p.ok) o += `<div class="warn">${p.why === 'size' ? `This frontage is listed for plots of ${r.size[0] || 'up to'}${r.size[0] ? '–' : ' '}${r.size[1]} sq yd. Your plot size is outside that range, so check with CDA which row applies.` : `This size is listed with a frontage of ${r.front[0]}–${r.front[1] > 900 ? '100+' : r.front[1]} ft. Your frontage is outside that, so check with CDA which row applies.`}</div>`;
+      o += `<div class="out-grid" style="margin-top:16px">
+        ${tile('Front setback', sb[0] + ' ft')}${tile('Side setbacks', (sb[1] || '—') + ' / ' + (sb[2] || '—') + (sb[1] || sb[2] ? ' ft' : ''))}${tile('Rear setback', sb[3] + ' ft')}
+        ${tile('Storeys · height', '2 · 30 ft')}${tile('Housing units', r.units)}${tile('Plinth, max', r.plinth)}
+        ${tile('Buildable block', fmt(bw) + ' × ' + fmt(bd) + ' ft')}${tile('Ground floor block', fmt(gf) + ' sft')}${tile('Two floors', fmt(gf * 2) + ' sft')}
+        ${tile('Mumty, max', mumty ? fmt(mumty) + ' sft' : '—')}${tile('Car porch', esc(r.porch.replace(' single or ', ' / ').replace(' double', '')))}${tile('Basement', 'Under plinth')}
+      </div>
+      <div class="plan" style="margin-top:16px">${plan(front, depth, sb)}</div>
+      <ul class="notes"><li>Plot depth is taken as area ÷ frontage: ${fmt(depth, 1)} ft.</li><li>The block is what is left inside the setbacks; Schedule ${key === 'sector' ? 'I' : '5'} lets construction cover it on two floors, with the mumty on top. Projections are allowed in setbacks per Schedule-4.</li>${sb[1] !== sb[2] ? '<li>Keep the smaller side setback on the south or west side.</li>' : ''}</ul>`;
+    }
+    if (mode === 'apartments' || mode === 'medium-rise') {
+      const k = num('kanal'), kft = num('kft') || 4500, sqft = k * kft;
+      if (mode === 'apartments') {
+        const far = k > 8 ? 5 : 4, units = num('units');
+        o += `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><h2 class="h3">Apartment building, approved site</h2><span class="src">${srcLink('bcr-2020-amended-2023', 91, 'BCR clause 8.20')}</span></div>`;
+        if (k < 4) o += '<div class="warn">The minimum plot for an apartment building on an approved site is 4 kanal.</div>';
+        o += `<div class="out-grid" style="margin-top:16px">${tile('Site area', fmt(sqft) + ' sft')}${tile('Max FAR', '1:' + far)}${tile('Max floor area', fmt(sqft * far) + ' sft')}${tile('Max footprint (50%)', fmt(sqft * 0.5) + ' sft')}${tile('Public buildings, min 5%', fmt(sqft * 0.05) + ' sft')}${tile('Parking needed', units ? fmt(Math.ceil(units * 1.5)) + ' cars' : '1.5 / apt')}${tile('Block distance', '40 ft min')}${tile('Internal roads', '50 ft min')}${tile('Height', 'As cleared by CAA')}</div>`;
+      } else {
+        o += `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><h2 class="h3">Medium rise apartments, Zones II, IV, V</h2><span class="src">${srcLink('medium-rise-apartments-2018', 1)}</span></div>`;
+        if (k < 20 || k > 200) o += '<div class="warn">These parameters apply to sites of 20 to 200 kanal.</div>';
+        o += `<div class="out-grid" style="margin-top:16px">${tile('Site area', fmt(sqft) + ' sft')}${tile('FAR', '3.5')}${tile('Max floor area', fmt(sqft * 3.5) + ' sft')}${tile('Footprint, with lifts (40%)', fmt(sqft * 0.4) + ' sft')}${tile('Storeys with lifts', 'G + 9')}${tile('Without passenger lifts', 'G + 3, 60%')}${tile('Commercial, max 5%', fmt(sqft * 0.05) + ' sft')}${tile('Completion', k <= 100 ? '3 years' : k <= 150 ? '4 years' : '5 years')}${tile('Bank guarantee', 'Rs 300 / sft covered')}</div>`;
+      }
+    }
+    if (mode === 'commercial') {
+      const a = num('area'), sqft = a * 9;
+      const row = a <= 500 ? [4, 0.8] : a <= 1000 ? [4.5, 0.65] : a <= 2000 ? [5, 0.6] : [5.5, 0.55];
+      const fa = sqft * row[0];
+      o += `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><h2 class="h3">Standalone commercial, major road</h2><span class="src">${srcLink('bcr-2020-amended-2023', 84, 'BCR clause 8.13')}</span></div>
+        <div class="out-grid" style="margin-top:16px">${tile('Plot area', fmt(sqft) + ' sft')}${tile('Max FAR', '1:' + row[0])}${tile('Max floor area', fmt(fa) + ' sft')}${tile('Max coverage', row[1] * 100 + '%')}${tile('Max footprint', fmt(sqft * row[1]) + ' sft')}${tile('Front setback', '20 ft min')}${tile('Storeys', 'Flexible')}${tile('Parking (1 / 750 sft)', fmt(Math.ceil(fa / 750)) + ' cars')}${tile('Conversion charge', 'Rs ' + fmt(sqft * row[1] / 9 * 7500))}</div>
+        <ul class="notes"><li>Conversion charge is Rs 7,500 per sq yd of ground coverage, taken here at the maximum coverage.</li><li>Applies along the roads named in clause 8.13 in Zone-2, E-11, Zone-4 and Zone-5.</li></ul>`;
+    }
+    if (mode === 'hall') {
+      const a = num('area'), sqft = a * 9, fr = num('front'), road = num('road');
+      const issues = [a < 2000 && 'Plot is under the 2,000 sq yd minimum.', fr < 100 && 'Frontage is under the 100 ft minimum.', road < 60 && 'Access road is under the 60 ft minimum.'].filter(Boolean);
+      o += `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><h2 class="h3">Marriage or event hall</h2><span class="src">${srcLink('marriage-halls', 1)}</span></div>
+        ${issues.length ? `<div class="warn">${issues.join(' ')}</div>` : ''}
+        <div class="out-grid" style="margin-top:16px">${tile('Plot area', fmt(sqft) + ' sft')}${tile('Max covered area (FAR 1:1)', fmt(sqft) + ' sft')}${tile('Max footprint (50%)', fmt(sqft * 0.5) + ' sft')}${tile('Storeys', '2')}${tile('Setbacks F / S / R', '30 / 15 / 15 ft')}${tile('Parking (1 / 250 sft)', fmt(Math.ceil(sqft / 250)) + ' cars')}</div>
+        <ul class="notes"><li>A marquee uses the same plot, coverage, setbacks and parking rules, with coverage including kitchen and amenities.</li><li>Basement only for car parking.</li></ul>`;
+    }
+    out.innerHTML = o;
+  }
+  drawModes(); drawForm();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="assets/css/codebook.css">
+<script src="data/docs.js"></script>
+<script src="data/specs.js"></script>
+<script src="assets/js/app.js"></script>
+<title>The Buildstruct · Category</title>
+</head>
+<body>
+<main>
+  <div class="wrap page-head" id="head"></div>
+  <div class="wrap" style="padding-bottom:96px">
+    <div class="kicker" style="margin-bottom:16px" id="docs-k">Documents</div>
+    <div class="grid" id="docs"></div>
+    <div id="specs" style="margin-top:56px"></div>
+    <div id="others" style="margin-top:56px"></div>
+  </div>
+</main>
+<script>
+(function () {
+  const { C, S, esc, qs, cat, docsIn, specBlock, houseTable } = CB;
+  const c = cat(qs('c'));
+  const head = document.getElementById('head');
+  if (!c) {
+    document.title = 'The Buildstruct · Categories';
+    head.innerHTML = `<div class="crumbs"><a href="index.html">Home</a> / Categories</div><h1 class="h1">Categories<span class="dot">.</span></h1><p class="lead">Pick what you are building.</p>`;
+    document.getElementById('docs-k').remove();
+    document.getElementById('docs').innerHTML = C.map((x) => `<a class="card cat-card" href="category.html?c=${x.id}"><span class="n">${x.n}</span><span class="h3">${esc(x.title)}</span><p>${esc(x.desc)}</p><span class="k">${docsIn(x.id).length} documents →</span></a>`).join('');
+    return;
+  }
+  document.title = 'The Buildstruct · ' + c.title;
+  const [a, ...rest] = c.title.split(' ');
+  head.innerHTML = `<div class="crumbs"><a href="index.html">Home</a> / <a href="category.html">Categories</a> / ${c.n} ${esc(c.title)}</div>
+    <h1 class="h1">${esc(c.title)}<span class="dot">.</span></h1><p class="lead">${esc(c.desc)}</p>`;
+  const docs = docsIn(c.id).sort((x, y) => (y.year || 0) - (x.year || 0));
+  document.getElementById('docs').innerHTML = docs.map((d) => `<a class="card cat-card" href="doc.html?d=${d.id}"><span class="n">${d.year || 'Undated'} · ${d.pages} page${d.pages > 1 ? 's' : ''}</span><span class="h3">${esc(d.short)}</span><p>${esc(d.summary)}</p><span class="k">Open →</span></a>`).join('');
+  let html = '';
+  if (c.id === 'residential') html += houseTable('sector') + houseTable('scheme');
+  if (c.id === 'schemes') html += houseTable('scheme');
+  html += S.filter((s) => s.cats.includes(c.id)).map(specBlock).join('');
+  if (html) document.getElementById('specs').innerHTML = `<div class="sec-head" style="margin-bottom:24px"><div class="kicker"><b>●</b>Key parameters</div><h2 class="h2" style="margin-top:14px">The numbers<span class="dot">.</span></h2></div>` + html;
+  document.getElementById('others').innerHTML = `<div class="kicker" style="margin-bottom:16px">Other categories</div><div class="chips">${C.filter((x) => x.id !== c.id).map((x) => `<a class="chip" href="category.html?c=${x.id}">${esc(x.title)}</a>`).join('')}</div>`;
+})();
+</script>
+</body>
+</html>

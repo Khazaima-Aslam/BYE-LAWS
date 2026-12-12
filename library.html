@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="assets/css/codebook.css">
+<script src="data/docs.js"></script>
+<script src="data/specs.js"></script>
+<script src="assets/js/app.js"></script>
+<title>The Buildstruct · All CDA documents</title>
+</head>
+<body>
+<main class="wrap" style="padding-bottom:96px">
+  <div class="page-head">
+    <div class="crumbs"><a href="index.html">Home</a> / All documents</div>
+    <h1 class="h1">All documents<span class="dot">.</span></h1>
+    <p class="lead">The 21 regulations CDA publishes on its bye laws page, with what each covers and a direct link to the PDF.</p>
+  </div>
+  <div class="chips" id="cats" style="margin-bottom:24px"></div>
+  <div class="card"><div class="table-box"><table class="spec" style="min-width:860px">
+    <thead><tr><th>Document</th><th>Year</th><th>Category</th><th>Pages</th><th>Text</th><th></th></tr></thead>
+    <tbody id="rows"></tbody></table></div></div>
+</main>
+<script>
+(function () {
+  const { D, C, esc, cat, pdfAt, qs } = CB;
+  let only = qs('c') || '';
+  function draw() {
+    document.getElementById('cats').innerHTML = `<button class="chip" aria-pressed="${!only}" data-c="">All</button>` + C.map((c) => `<button class="chip" aria-pressed="${only === c.id}" data-c="${c.id}">${esc(c.title)}</button>`).join('');
+    document.querySelectorAll('#cats .chip').forEach((b) => b.onclick = () => { only = b.dataset.c; draw(); });
+    const docs = D.filter((d) => !only || d.cats.includes(only)).sort((a, b) => (b.year || 0) - (a.year || 0));
+    document.getElementById('rows').innerHTML = docs.map((d) => `<tr>
+      <td><a href="doc.html?d=${d.id}" style="font-weight:500">${esc(d.short)}</a><div class="mean" style="margin-top:4px;max-width:34rem">${esc(d.summary)}</div></td>
+      <td class="num">${d.year || '—'}</td>
+      <td class="mean">${d.cats.map((c) => esc(cat(c).title)).join(', ')}</td>
+      <td class="num">${d.pages.toLocaleString('en-PK')}</td>
+      <td class="mean">${d.source === 'ocr' ? 'OCR' : d.source === 'text' ? 'Text' : 'PDF only'}</td>
+      <td><a class="btn btn-line btn-sm" href="${pdfAt(d)}" target="_blank" rel="noopener">PDF</a></td></tr>`).join('');
+  }
+  draw();
+})();
+</script>
+</body>
+</html>

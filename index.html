@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="assets/css/codebook.css">
+<script src="data/docs.js"></script>
+<script src="data/specs.js"></script>
+<script src="assets/js/app.js"></script>
+<title>The Buildstruct · CDA bye laws, made readable</title>
+<meta name="description" content="The Buildstruct Codebook: every CDA Islamabad bye law sorted by what you are building, with setbacks, FAR, coverage and heights read the way engineers read them.">
+</head>
+<body>
+<main>
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <div class="kicker"><b>●</b>CDA Islamabad · Bye laws and regulations</div>
+      <h1 class="h-hero">Every bye law.<br><em>One search</em><span class="dot">.</span></h1>
+      <p class="lead">The 21 CDA regulations, sorted by what you are building and read the way an engineer reads them.</p>
+      <form class="field" action="search.html" role="search">
+        <label for="q">Search a rule</label>
+        <div class="search-row">
+          <input class="input" id="q" name="q" placeholder="basement, mumty height, car porch…" autocomplete="off">
+          <button class="btn btn-dark" type="submit">Search</button>
+        </div>
+      </form>
+      <div class="chips" id="builds"><span class="kicker" style="align-self:center;margin-right:4px">I'm building a</span></div>
+    </div>
+    <div class="stage">
+      <svg viewBox="0 0 480 460" role="img" aria-label="Paper model of a house on its plot. Tap a part to read its rule.">
+        <path d="M70 300 L240 390 L420 300 L250 210 Z" fill="none" stroke="#D2D2D7" stroke-dasharray="4 5"/>
+        <a href="checker.html"><path class="plot-part" d="M120 300 L240 362 L370 300 L250 238 Z" fill="#F5F5F7" stroke="#111"/></a>
+        <a href="glossary.html#ground-floor"><path class="plot-part" d="M150 230 L150 300 L240 346 L240 276 Z" fill="#fff" stroke="#111"/></a>
+        <path d="M240 276 L240 346 L340 298 L340 228 Z" fill="#EDEDF0" stroke="#111"/>
+        <path d="M150 230 L240 276 L340 228 L250 182 Z" fill="#fff" stroke="#111"/>
+        <a href="glossary.html#storey"><path class="plot-part" d="M150 160 L150 230 L240 276 L240 206 Z" fill="#fff" stroke="#111"/></a>
+        <path d="M150 160 L240 206 L300 177 L210 131 Z" fill="#fff" stroke="#111"/>
+        <a href="glossary.html#mumty-stair-tower"><path d="M240 206 L240 276 L300 247 L300 177 Z" fill="#FF4F00" stroke="#111"/></a>
+        <g font-family="Geist Mono, monospace" font-size="11" fill="#6E6E73">
+          <text x="44" y="334">FRONT SETBACK</text><text x="372" y="350">REAR</text><text x="306" y="160">MUMTY ≤ 10 FT</text><text x="70" y="214">2 STOREYS · 30 FT</text>
+        </g>
+      </svg>
+      <div class="cap"><span class="cap-pill">Tap the plot, a floor or the mumty</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="stats" id="stats"></div></div>
+
+<section class="section" id="categories">
+  <div class="wrap">
+    <div class="sec-head"><div class="kicker"><b>01</b>Categories</div><h2 class="h2">Start from the project.<br><em>Not from the PDF.</em></h2></div>
+    <div class="grid" id="cats"></div>
+  </div>
+</section>
+
+<section class="section white" id="specs">
+  <div class="wrap">
+    <div class="sec-head"><div class="kicker"><b>02</b>Quick specs</div><h2 class="h2">The numbers you check<br><em>before you draw.</em></h2></div>
+    <div class="table-box">
+      <table class="spec" style="min-width:820px">
+        <thead><tr><th>Building</th><th>Plot</th><th>FAR</th><th>Coverage</th><th>Storeys / height</th><th>Setbacks</th><th>Source</th></tr></thead>
+        <tbody id="quick"></tbody>
+      </table>
+    </div>
+    <p class="src" style="margin-top:16px">Every figure links to its page in the CDA PDF. Check the PDF before you submit drawings.</p>
+  </div>
+</section>
+
+<section class="section dark checker-band">
+  <div class="wrap">
+    <div>
+      <div class="kicker"><b>03</b>Plot checker</div>
+      <h2 class="h2" style="margin:14px 0 16px">Enter the plot.<br><em>Get the envelope.</em></h2>
+      <p class="lead">Plot size and frontage in. Type of house, setbacks, storeys, mumty and an indicative buildable block out, each with its clause.</p>
+      <a class="btn btn-light" href="checker.html" style="margin-top:20px">Open the plot checker</a>
+    </div>
+    <div class="figs" aria-label="Example: 50 by 90 ft detached house plot in a sector">
+      <div><div class="kicker">Example plot</div><div class="fig">500 sq yd · 50 ft</div></div>
+      <div><div class="kicker">Type</div><div class="fig">Detached C</div></div>
+      <div><div class="kicker">Setbacks F / S / S / R</div><div class="fig">15 / 5 / 5 / 10</div></div>
+      <div><div class="kicker">Storeys · height</div><div class="fig">2 · 30 ft</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="sec-head"><div class="kicker"><b>04</b>Latest</div><h2 class="h2">Recently notified.<br><em>Read these first.</em></h2></div>
+    <div class="grid" id="latest"></div>
+  </div>
+</section>
+</main>
+<script>
+(function () {
+  const { D, C, S, esc, docsIn, doc, srcLink } = CB;
+  document.getElementById('builds').insertAdjacentHTML('beforeend', CODEBOOK_BUILDS.map((b) => `<a class="chip" href="${b.href}">${esc(b.label)}</a>`).join(''));
+  const pages = D.reduce((a, d) => a + d.pages, 0);
+  document.getElementById('stats').innerHTML = [[D.length, 'CDA documents'], [C.length, 'Categories'], [pages.toLocaleString('en-PK'), 'PDF pages linked'], [Math.max(...D.map((d) => d.year || 0)), 'Latest notification']]
+    .map(([n, l]) => `<div><div class="fig">${n}</div><div class="lbl">${l}</div></div>`).join('');
+  document.getElementById('cats').innerHTML = C.map((c, i) => {
+    const n = docsIn(c.id).length;
+    return `<a class="card cat-card rv" data-i="${i}" href="category.html?c=${c.id}"><span class="n">${c.n}</span><span class="h3">${esc(c.title)}</span><p>${esc(c.desc)}</p><span class="k">${n} document${n === 1 ? '' : 's'} →</span></a>`;
+  }).join('');
+  const q = [
+    ['House in a sector, 50×90 ft plot (500 sq yd)', '400–1,000 sq yd', 'Block within setbacks', 'Block within setbacks', '2 · 30 ft', 'F 15 · S 5 / 5 · R 10 ft', 'bcr-2020-amended-2023', 113],
+    ['House in a sector, 30×60 ft plot (200 sq yd)', '151–200 sq yd', 'Block within setbacks', 'Block within setbacks', '2 · 30 ft', 'F 6 · R 6 ft', 'bcr-2020-amended-2023', 113],
+    ['Apartments on an approved site', '4 kanal min', '1:4 (4–8 kanal), 1:5 above', '50%', 'As cleared by CAA', 'Blocks 40 ft apart', 'bcr-2020-amended-2023', 91],
+    ['Medium rise apartments, Zones II, IV, V', '20–200 kanal', '3.5', '40%', 'G + 9', 'Blocks 40 ft apart', 'medium-rise-apartments-2018', 1],
+    ['Commercial on a major road, 500–1,000 sq yd', 'Above 500 sq yd', '1:4.5', '65%', 'Flexible', 'Front 20 ft', 'bcr-2020-amended-2023', 84],
+    ['Marriage or event hall', '2,000 sq yd', '1:1', '50%', '2 storeys', 'F 30 · S 15 · R 15 ft', 'marriage-halls', 1]
+  ];
+  document.getElementById('quick').innerHTML = q.map((r) => `<tr><td style="font-weight:500">${esc(r[0])}</td>${r.slice(1, 6).map((c) => `<td class="num" style="white-space:normal">${esc(c)}</td>`).join('')}<td class="src">${srcLink(r[6], r[7])}</td></tr>`).join('');
+  const latest = D.filter((d) => d.year && d.cats[0] !== 'admin').sort((a, b) => b.year - a.year).slice(0, 4);
+  document.getElementById('latest').innerHTML = latest.map((d, i) => `<a class="card cat-card rv" data-i="${i}" href="doc.html?d=${d.id}"><span class="n">${d.year} · ${esc(CB.cat(d.cats[0]).title)}</span><span class="h3">${esc(d.short)}</span><p>${esc(d.summary)}</p><span class="k">Read →</span></a>`).join('');
+})();
+</script>
+</body>
+</html>

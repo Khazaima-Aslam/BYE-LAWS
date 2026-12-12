@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Geist+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="assets/css/codebook.css">
+<script src="data/docs.js"></script>
+<script src="data/specs.js"></script>
+<script src="assets/js/app.js"></script>
+<title>The Buildstruct · Glossary of CDA terms</title>
+</head>
+<body>
+<main class="wrap" style="padding-bottom:96px">
+  <div class="page-head">
+    <div class="crumbs"><a href="index.html">Home</a> / Glossary</div>
+    <h1 class="h1">Glossary<span class="dot">.</span></h1>
+    <p class="lead">Definitions as the Building Control Regulations write them, plus short plain notes on the terms engineers use every day.</p>
+  </div>
+  <div class="field" style="max-width:520px"><label for="f">Filter terms</label><input class="input" id="f" placeholder="basement, plinth, setback…" autocomplete="off"></div>
+  <div class="chips" id="az" style="margin:20px 0 8px"></div>
+  <div id="list"></div>
+</main>
+<script>
+(function () {
+  const { esc, srcLink } = CB;
+  const G = CODEBOOK_GLOSSARY;
+  const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const list = document.getElementById('list'), f = document.getElementById('f');
+  const letters = [...new Set(G.map((g) => g.term[0].toUpperCase()))];
+  document.getElementById('az').innerHTML = letters.map((l) => `<a class="chip" href="#L-${l}">${l}</a>`).join('');
+  function draw() {
+    const q = f.value.toLowerCase().trim();
+    let last = '';
+    list.innerHTML = G.filter((g) => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q)).map((g) => {
+      const L = g.term[0].toUpperCase(), anchor = L !== last ? ` id="L-${L}"` : ''; last = L;
+      return `<div class="gl-item"${anchor}><h3 id="${slug(g.term)}">${esc(g.term)}${g.plain ? '<span class="tag">Plain note</span>' : ''}</h3><p>${esc(g.def)}</p>${g.src ? `<p class="src" style="margin-top:8px">${srcLink(g.src)}</p>` : ''}</div>`;
+    }).join('') || '<p class="empty">No term matches.</p>';
+  }
+  f.addEventListener('input', draw); draw();
+  if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+})();
+</script>
+</body>
+</html>
